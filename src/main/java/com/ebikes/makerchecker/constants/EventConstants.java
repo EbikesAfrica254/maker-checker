@@ -37,11 +37,6 @@ public class EventConstants {
       // prevent instantiation
     }
 
-    // outbound audit routing keys — pattern: <service>.<domain>.audit → matches *.*.audit
-    public static String audit(String domain) {
-      return domain + ".audit";
-    }
-
     // inbound routing keys
 
     // decision routing keys — pattern: maker-checker.<entity-type>.<outcome>

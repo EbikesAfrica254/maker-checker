@@ -8,13 +8,10 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import com.ebikes.makerchecker.database.entities.Request;
-import com.ebikes.makerchecker.enums.RequestStatus;
 
 @Repository
 public interface RequestRepository
     extends JpaRepository<Request, UUID>, JpaSpecificationExecutor<Request> {
-
-  boolean existsByEntityIdAndStatus(UUID entityId, RequestStatus status);
 
   Optional<Request> findByServiceReference(String serviceReference);
 }

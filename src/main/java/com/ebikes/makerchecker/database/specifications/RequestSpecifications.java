@@ -15,7 +15,6 @@ import com.ebikes.makerchecker.support.database.FilterUtilities;
 public final class RequestSpecifications {
 
   public static final String FIELD_CREATED_AT = "createdAt";
-  public static final String FIELD_ENTITY_ID = "entityId";
   public static final String FIELD_ENTITY_TYPE = "entityType";
   public static final String FIELD_MAKER_ID = "makerId";
   public static final String FIELD_ORGANIZATION_ID = "organizationId";

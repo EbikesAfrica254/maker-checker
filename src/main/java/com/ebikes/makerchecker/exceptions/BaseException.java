@@ -18,8 +18,4 @@ public abstract class BaseException extends RuntimeException {
     this.responseCode = responseCode;
   }
 
-  protected BaseException(ResponseCode responseCode, String developerMessage, Throwable cause) {
-    super(developerMessage, cause);
-    this.responseCode = responseCode;
-  }
 }

@@ -10,21 +10,9 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum ResponseCode {
-  AUTHENTICATION_FAILED(
-      "AUTHENTICATION_FAILED",
-      "Authentication failed. Please check your credentials and try again.",
-      HttpStatus.UNAUTHORIZED),
   DUPLICATE_RESOURCE("DUPLICATE_RESOURCE", "Duplicate resource detected.", HttpStatus.CONFLICT),
-  EXTERNAL_SERVICE_ERROR(
-      "EXTERNAL_SERVICE_ERROR",
-      "An error occurred while communicating with an external service.",
-      HttpStatus.INTERNAL_SERVER_ERROR),
   FORBIDDEN(
       "FORBIDDEN", "You do not have permission to perform this operation.", HttpStatus.FORBIDDEN),
-  GATEWAY_TIMEOUT(
-      "GATEWAY_TIMEOUT",
-      "The external service did not respond in time.",
-      HttpStatus.GATEWAY_TIMEOUT),
   INSUFFICIENT_SCOPE(
       "INSUFFICIENT_SCOPE",
       "The token does not have the required scope to perform this operation.",
@@ -47,7 +35,6 @@ public enum ResponseCode {
       "MISSING_REQUIRED_FIELD",
       "Required field is missing in the request.",
       HttpStatus.BAD_REQUEST),
-  RATE_LIMIT_EXCEEDED("RATE_LIMIT_EXCEEDED", "Rate limit exceeded.", HttpStatus.TOO_MANY_REQUESTS),
   RESOURCE_NOT_FOUND(
       "RESOURCE_NOT_FOUND", "The specified resource does not exist.", HttpStatus.NOT_FOUND),
 
@@ -80,17 +67,4 @@ public enum ResponseCode {
   private final String userMessage;
   private final HttpStatus httpStatus;
 
-  public static ResponseCode fromHttpStatus(int status) {
-    return switch (status) {
-      case 400 -> INVALID_ARGUMENTS;
-      case 401 -> AUTHENTICATION_FAILED;
-      case 403 -> FORBIDDEN;
-      case 404 -> RESOURCE_NOT_FOUND;
-      case 409 -> DUPLICATE_RESOURCE;
-      case 429 -> RATE_LIMIT_EXCEEDED;
-      case 500, 502, 503 -> EXTERNAL_SERVICE_ERROR;
-      case 504 -> GATEWAY_TIMEOUT;
-      default -> INTERNAL_SERVER_ERROR;
-    };
-  }
 }
