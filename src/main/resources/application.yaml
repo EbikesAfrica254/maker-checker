@@ -1,0 +1,97 @@
+server:
+  port: ${SERVER_PORT:8088}
+  servlet:
+    context-path: /ebikes-maker-checker
+
+spring:
+  application:
+    name: ebikes-maker-checker
+
+  cloud:
+    function:
+      definition: incomingEventConsumer
+    stream:
+      bindings:
+        incomingEventConsumer-in-0:
+          destination: ebikes.domain-events
+          group: ${RABBITMQ_CONSUMER_GROUP}
+          consumer:
+            back-off-initial-interval: ${RABBITMQ_CONSUMER_BACKOFF_INITIAL}
+            back-off-max-interval: ${RABBITMQ_CONSUMER_BACKOFF_MAX}
+            back-off-multiplier: ${RABBITMQ_CONSUMER_BACKOFF_MULTIPLIER}
+            max-attempts: ${RABBITMQ_CONSUMER_MAX_ATTEMPTS}
+        eventPublisher-out-0:
+          destination: ebikes.domain-events
+      rabbit:
+        bindings:
+          eventPublisher-out-0:
+            producer:
+              declareExchange: false
+              routingKeyExpression: "headers['routingKey']"
+          incomingEventConsumer-in-0:
+            consumer:
+              bindQueue: false
+              declareExchange: false
+              queueNameGroupOnly: true
+
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE}
+      minimum-idle: ${SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE}
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: maker_checker
+        format_sql: false
+        show_sql: false
+
+  liquibase:
+    change-log: classpath:database/changelog/changelog-main.yaml
+    enabled: true
+    liquibase-schema: maker_checker
+    parameters:
+      searchPath: classpath:database/changelog
+
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST}
+    port: ${SPRING_RABBITMQ_PORT}
+    username: ${SPRING_RABBITMQ_USERNAME}
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI}
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI}
+
+logging:
+  level:
+    root: INFO
+    com.ebikes.makerchecker: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+management:
+  endpoint:
+    health:
+      show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+security:
+  public-endpoints:
+    - /actuator/health
+    - /actuator/prometheus
+  scopes:
+    - email
+    - openid
+    - profile

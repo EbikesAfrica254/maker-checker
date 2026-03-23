@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter
+        xmlns="https://github.com/spotbugs/filter/3.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/master/spotbugs/etc/findbugsfilter.xsd">
+
+    <!--
+      CT_CONSTRUCTOR_THROW / EI_EXPOSE_REP / EI_EXPOSE_REP2: excluded for JPA @Entity classes only.
+
+      CT_CONSTRUCTOR_THROW: The finalizer attack this detector guards against requires a subclass to
+      override finalize(). Since Java 9, the JVM does not invoke a finalizer if the constructor throws
+      before Object.<init> exits, making this attack vector moot on Java 21. JPA entities cannot be
+      declared final because Hibernate requires non-final classes to generate lazy-loading proxies.
+
+      EI_EXPOSE_REP / EI_EXPOSE_REP2: JPA entities are intentionally shared by reference within the
+      persistence context. Defensive copying would detach the object from the Hibernate session and
+      break lazy-loading, dirty-checking, and identity management.
+
+      References:
+      - https://github.com/spotbugs/spotbugs/issues/2710
+      - https://github.com/spotbugs/spotbugs/issues/3417
+      - https://wiki.sei.cmu.edu/confluence/display/java/OBJ11-J.+Be+wary+of+letting+constructors+throw+exceptions
+    -->
+    <Match>
+        <Package name="~com\.ebikes\.makerchecker\.database\.entities"/>
+        <Bug pattern="CT_CONSTRUCTOR_THROW,EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!--
+      EI_EXPOSE_REP / EI_EXPOSE_REP2: excluded for response and internal DTO packages.
+
+      These are outbound read-only snapshots and internal pipeline objects constructed
+      by mappers within the application boundary. No external party mutates these
+      collections after construction, so defensive copies add allocation overhead
+      with no security benefit.
+
+      Additionally, SpotBugs fires these as false positives on Java records even when
+      List.copyOf() is used in a compact constructor (confirmed bug):
+      - https://github.com/spotbugs/spotbugs/issues/3022
+      - https://github.com/spotbugs/spotbugs/issues/1771
+
+      Request DTOs (external input) are fixed in code with defensive copies instead.
+    -->
+    <Match>
+        <Package name="~com\.ebikes\.makerchecker\.dtos\.responses\..+"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <Match>
+        <Package name="~com\.ebikes\.makerchecker\.dtos\.internal(\..+)?"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!--
+      RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE: excluded for MapStruct-generated mapper implementations.
+
+      MapStruct generates null checks for all source parameters regardless of nullability annotations
+      on the interface. These checks are redundant by design where the source is guaranteed non-null
+      by the call site. SpotBugs correctly detects them but the fix belongs in the generator,
+      not the application code.
+
+      References:
+      - https://github.com/mapstruct/mapstruct/issues/2432
+    -->
+    <Match>
+        <Package name="~com\.ebikes\.makerchecker\.mappers"/>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+    </Match>
+
+    <!--
+      EI_EXPOSE_REP / EI_EXPOSE_REP2: excluded for the RequestDetails service record.
+
+      RequestDetails is an internal projection record used solely to transfer data between
+      the service and controller layers within the same call stack. The enclosed Request entity
+      is a JPA-managed object; defensive copying is neither safe nor meaningful here.
+    -->
+    <Match>
+        <Class name="com.ebikes.makerchecker.services.RequestService$RequestDetails"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+</FindBugsFilter>

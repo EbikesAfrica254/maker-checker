@@ -1,0 +1,45 @@
+databaseChangeLog:
+  - changeSet:
+      id: 01-requests
+      author: mango-habanero
+      changes:
+        - sqlFile:
+            dbms: postgresql
+            path: schema/01-requests.sql
+            relativeToChangelogFile: true
+
+  - changeSet:
+      id: 02-field-changes
+      author: mango-habanero
+      changes:
+        - sqlFile:
+            dbms: postgresql
+            path: schema/02-field-changes.sql
+            relativeToChangelogFile: true
+
+  - changeSet:
+      id: 03-decisions
+      author: mango-habanero
+      changes:
+        - sqlFile:
+            dbms: postgresql
+            path: schema/03-decisions.sql
+            relativeToChangelogFile: true
+
+  - changeSet:
+      id: 04-inbox
+      author: mango-habanero
+      changes:
+        - sqlFile:
+            dbms: postgresql
+            path: schema/04-inbox.sql
+            relativeToChangelogFile: true
+
+  - changeSet:
+      id: 05-outbox
+      author: mango-habanero
+      changes:
+        - sqlFile:
+            dbms: postgresql
+            path: schema/05-outbox.sql
+            relativeToChangelogFile: true
