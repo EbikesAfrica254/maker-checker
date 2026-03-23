@@ -2,13 +2,13 @@ package com.ebikes.makerchecker.services;
 
 import java.util.List;
 
-import com.ebikes.makerchecker.enums.CheckerOutcome;
 import org.springframework.stereotype.Component;
 
 import com.ebikes.makerchecker.database.entities.Decision;
 import com.ebikes.makerchecker.database.entities.Request;
 import com.ebikes.makerchecker.dtos.events.outgoing.MakerCheckerDecision;
 import com.ebikes.makerchecker.dtos.internal.FieldChange;
+import com.ebikes.makerchecker.enums.CheckerOutcome;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -24,7 +24,7 @@ public class DecisionBuilder {
         request.getEntityType(),
         extractOperation(request),
         toFieldChanges(request.getChanges()),
-            CheckerOutcome.REJECTED,
+        CheckerOutcome.REJECTED,
         null,
         request.getServiceReference());
   }

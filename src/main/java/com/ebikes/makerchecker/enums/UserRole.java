@@ -17,14 +17,6 @@ public enum UserRole {
   ORGANIZATION_FLEET_SUPPORT,
   ORGANIZATION_INVENTORY_MANAGER,
   ORGANIZATION_MAKER,
-  SYSTEM_ADMIN;
-
-  public static UserRole fromString(String role) {
-    try {
-      return UserRole.valueOf(role.toUpperCase());
-    } catch (IllegalArgumentException e) {
-      return null;
-    }
-  }
+  SYSTEM_ADMIN
 
 }

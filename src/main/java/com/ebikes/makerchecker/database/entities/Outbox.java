@@ -52,7 +52,8 @@ public class Outbox extends BaseEntity {
   private OffsetDateTime updatedAt;
 
   @Builder
-  public Outbox(@NotNull String eventType, @NotNull Serializable payload, @NotNull String routingKey) {
+  public Outbox(
+      @NotNull String eventType, @NotNull Serializable payload, @NotNull String routingKey) {
 
     this.eventType = eventType;
     this.payload = payload;
