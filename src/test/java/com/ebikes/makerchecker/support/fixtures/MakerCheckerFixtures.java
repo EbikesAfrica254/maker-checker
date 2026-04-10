@@ -25,8 +25,7 @@ public final class MakerCheckerFixtures {
   }
 
   public static MakerCheckerDecision cancelled(UUID entityId, String entityType, String operation) {
-    return decision(
-            entityId, entityType, operation, List.of(), CheckerOutcome.CANCELLED, null);
+    return decision(entityId, entityType, operation, List.of(), CheckerOutcome.CANCELLED, null);
   }
 
   public static com.ebikes.makerchecker.dtos.internal.FieldChange fieldChange(
@@ -37,8 +36,7 @@ public final class MakerCheckerFixtures {
 
   public static MakerCheckerDecision rejected(
       UUID entityId, String entityType, String operation, String reason) {
-    return decision(
-            entityId, entityType, operation, List.of(), CheckerOutcome.REJECTED, reason);
+    return decision(entityId, entityType, operation, List.of(), CheckerOutcome.REJECTED, reason);
   }
 
   public static MakerCheckerRequest request(String organizationId, String makerId) {
@@ -79,7 +77,7 @@ public final class MakerCheckerFixtures {
       CheckerOutcome outcome,
       String reason) {
     return new MakerCheckerDecision(
-            null,
+        null,
         OffsetDateTime.now(),
         entityId,
         entityType,
