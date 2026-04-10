@@ -1,0 +1,6 @@
+spring:
+  cloud:
+    stream:
+      default-binder: rabbit
+    function:
+      definition: incomingEventConsumer

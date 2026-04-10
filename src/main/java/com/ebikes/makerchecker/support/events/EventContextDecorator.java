@@ -2,8 +2,8 @@ package com.ebikes.makerchecker.support.events;
 
 import org.springframework.messaging.Message;
 
-import com.ebikes.makerchecker.constants.EventConstants.EventSource;
-import com.ebikes.makerchecker.constants.EventConstants.MessageHeaders;
+import com.ebikes.makerchecker.constants.ApplicationConstants.MessageHeaders;
+import com.ebikes.makerchecker.constants.EventConstants.Source;
 import com.ebikes.makerchecker.support.context.EventContext;
 import com.ebikes.makerchecker.support.context.ExecutionContext;
 
@@ -23,7 +23,7 @@ public class EventContextDecorator {
           extractHeader(message, MessageHeaders.OUTBOX_ID),
           extractHeader(message, MessageHeaders.EVENT_TYPE),
           extractHeader(message, MessageHeaders.ROUTING_KEY),
-          EventSource.HOST_SERVICE);
+          Source.HOST_SERVICE);
 
       handler.run();
 

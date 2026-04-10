@@ -1,6 +1,6 @@
 package com.ebikes.makerchecker.enums;
 
-import static com.ebikes.makerchecker.constants.EventConstants.EventSource.HOST_SERVICE;
+import static com.ebikes.makerchecker.constants.EventConstants.Source.HOST_SERVICE;
 
 import org.springframework.http.HttpStatus;
 

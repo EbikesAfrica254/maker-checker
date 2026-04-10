@@ -1,13 +1,12 @@
 package com.ebikes.makerchecker.controllers;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
 
-import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,8 +15,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ebikes.makerchecker.database.entities.Decision;
-import com.ebikes.makerchecker.database.entities.Request;
 import com.ebikes.makerchecker.dtos.requests.filters.RequestFilter;
 import com.ebikes.makerchecker.dtos.requests.requests.ApproveRequestRequest;
 import com.ebikes.makerchecker.dtos.requests.requests.RejectRequestRequest;
@@ -27,9 +24,7 @@ import com.ebikes.makerchecker.dtos.responses.decisions.DecisionResponse;
 import com.ebikes.makerchecker.dtos.responses.fieldchanges.FieldChangeResponse;
 import com.ebikes.makerchecker.dtos.responses.requests.RequestDetailResponse;
 import com.ebikes.makerchecker.dtos.responses.requests.RequestSummaryResponse;
-import com.ebikes.makerchecker.mappers.RequestMapper;
-import com.ebikes.makerchecker.services.RequestService;
-import com.ebikes.makerchecker.support.context.ExecutionContext;
+import com.ebikes.makerchecker.services.requests.RequestService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -38,66 +33,65 @@ import lombok.RequiredArgsConstructor;
 @RestController
 public class RequestController {
 
-  private final RequestMapper requestMapper;
+  private static final String CHECKER_ROLES =
+      "hasAnyAuthority('BRANCH_CHECKER', 'ORGANIZATION_CHECKER', 'SYSTEM_ADMIN')";
+
+  private static final String READER_ROLES =
+      "hasAnyAuthority('BRANCH_ADMIN', 'ORGANIZATION_ADMIN', 'SYSTEM_ADMIN',"
+          + " 'BRANCH_MAKER', 'ORGANIZATION_MAKER',"
+          + " 'BRANCH_CHECKER', 'ORGANIZATION_CHECKER')";
+
   private final RequestService requestService;
 
+  @PreAuthorize(CHECKER_ROLES)
   @PostMapping("/{id}/approve")
   public ResponseEntity<Void> approve(
       @PathVariable UUID id, @Valid @RequestBody ApproveRequestRequest request) {
-    requestService.approveRequest(id, ExecutionContext.getUserId(), request.reason());
+    requestService.approve(id, request.reason());
     return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/{id}/cancel")
   public ResponseEntity<Void> cancel(@PathVariable UUID id) {
-    requestService.cancelRequest(id, ExecutionContext.getUserId());
+    requestService.cancel(id);
     return ResponseEntity.noContent().build();
   }
 
+  @PreAuthorize(READER_ROLES)
   @GetMapping("/{id}/decision")
   public ResponseEntity<SuccessResponse<DecisionResponse>> getDecision(@PathVariable UUID id) {
-    Optional<Decision> decision = requestService.getDecision(id);
-    DecisionResponse response = decision.map(requestMapper::toDecisionResponse).orElse(null);
+    DecisionResponse response = requestService.getRequestDecision(id);
     return ResponseEntity.ok(SuccessResponse.of(response));
   }
 
+  @PreAuthorize(READER_ROLES)
   @GetMapping("/{id}/details")
   public ResponseEntity<SuccessResponse<RequestDetailResponse>> getDetails(@PathVariable UUID id) {
-    RequestService.RequestDetails details = requestService.getDetails(id);
-
-    RequestSummaryResponse requestResponse = requestMapper.toSummaryResponse(details.request());
-    List<FieldChangeResponse> fieldChangeResponses =
-        details.changes().stream().map(requestMapper::toFieldChangeResponse).toList();
-    DecisionResponse decisionResponse =
-        details.decision() != null ? requestMapper.toDecisionResponse(details.decision()) : null;
-
-    return ResponseEntity.ok(
-        SuccessResponse.of(
-            new RequestDetailResponse(decisionResponse, fieldChangeResponses, requestResponse)));
+    RequestDetailResponse details = requestService.getRequestDetails(id);
+    return ResponseEntity.ok(SuccessResponse.of(details));
   }
 
+  @PreAuthorize(READER_ROLES)
   @GetMapping("/{id}/field-changes")
   public ResponseEntity<SuccessResponse<List<FieldChangeResponse>>> getFieldChanges(
       @PathVariable UUID id) {
-    List<FieldChangeResponse> responses =
-        requestService.getFieldChanges(id).stream()
-            .map(requestMapper::toFieldChangeResponse)
-            .toList();
-    return ResponseEntity.ok(SuccessResponse.of(responses));
+    List<FieldChangeResponse> changes = requestService.getRequestFieldChanges(id);
+    return ResponseEntity.ok(SuccessResponse.of(changes));
   }
 
+  @PreAuthorize(CHECKER_ROLES)
   @PostMapping("/{id}/reject")
   public ResponseEntity<Void> reject(
       @PathVariable UUID id, @Valid @RequestBody RejectRequestRequest request) {
-    requestService.rejectRequest(id, ExecutionContext.getUserId(), request.reason());
+    requestService.reject(id, request.reason());
     return ResponseEntity.noContent().build();
   }
 
+  @PreAuthorize(READER_ROLES)
   @GetMapping
   public ResponseEntity<PaginatedResponse<RequestSummaryResponse>> search(
       @ModelAttribute RequestFilter filter) {
-    Page<Request> page = requestService.search(filter);
-    Page<RequestSummaryResponse> responsePage = page.map(requestMapper::toSummaryResponse);
-    return ResponseEntity.ok(PaginatedResponse.from("Requests retrieved", responsePage));
+    PaginatedResponse<RequestSummaryResponse> requests = requestService.search(filter);
+    return ResponseEntity.ok(requests);
   }
 }

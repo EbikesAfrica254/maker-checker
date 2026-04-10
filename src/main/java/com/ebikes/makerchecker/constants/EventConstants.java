@@ -7,9 +7,9 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class EventConstants {
 
-  public static final class EventSource {
+  public static final class Source {
 
-    private EventSource() {
+    private Source() {
       // prevent instantiation
     }
 
@@ -20,33 +20,19 @@ public class EventConstants {
     }
   }
 
-  public static final class MessageHeaders {
-
-    private MessageHeaders() {
-      // prevent instantiation
-    }
-
-    public static final String EVENT_TYPE = "entityType";
-    public static final String OUTBOX_ID = "outboxId";
-    public static final String ROUTING_KEY = "routingKey";
-  }
-
   public static final class RoutingKeys {
 
     private RoutingKeys() {
       // prevent instantiation
     }
 
-    // inbound routing keys
+    public static final String NOTIFICATIONS_EMAIL = "notifications.email";
+    public static final String NOTIFICATIONS_SMS = "notifications.sms";
+    public static final String NOTIFICATIONS_SSE = "notifications.sse";
+    public static final String NOTIFICATIONS_WHATSAPP = "notifications.whatsapp";
 
-    // decision routing keys — pattern: maker-checker.<entity-type>.<outcome>
-    // matched by consuming services e.g. organizations binds on maker-checker.organization.#
     public static String decision(String entityType, String outcome) {
-      return EventSource.HOST_SERVICE
-          + "."
-          + entityType.toLowerCase().replace("_", "-")
-          + "."
-          + outcome;
+      return Source.HOST_SERVICE + "." + entityType.toLowerCase().replace("_", "-") + "." + outcome;
     }
   }
 }

@@ -11,5 +11,5 @@ import com.ebikes.makerchecker.database.entities.Decision;
 @Repository
 public interface DecisionRepository extends JpaRepository<Decision, UUID> {
 
-  Optional<Decision> findByRequest_Id(UUID requestId);
+  Optional<Decision> findByRequestId(UUID requestId);
 }

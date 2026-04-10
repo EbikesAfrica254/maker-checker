@@ -51,6 +51,8 @@ spring:
         default_schema: maker_checker
         format_sql: false
         show_sql: false
+        type:
+          json_format_mapper: com.ebikes.makerchecker.configurations.HibernateJsonFormatMapperConfiguration
 
   liquibase:
     change-log: classpath:database/changelog/changelog-main.yaml
@@ -81,11 +83,14 @@ logging:
 management:
   endpoint:
     health:
-      show-details: never
+      show-details: ${ACTUATOR_HEALTH_DETAILS:never}
   endpoints:
     web:
       exposure:
         include: health,info,metrics,prometheus
+
+notifications:
+  enabled: ${NOTIFICATIONS_ENABLED}
 
 security:
   public-endpoints:

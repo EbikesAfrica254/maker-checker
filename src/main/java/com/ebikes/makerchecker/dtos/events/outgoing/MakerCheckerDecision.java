@@ -1,7 +1,7 @@
 package com.ebikes.makerchecker.dtos.events.outgoing;
 
 import java.io.Serializable;
-import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,14 +15,14 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record MakerCheckerDecision(
     String checkerId,
-    @NotNull Instant decidedAt,
+    @NotNull OffsetDateTime decidedAt,
     @NotNull UUID entityId,
     @NotBlank String entityType,
     String operation,
     List<FieldChange> originalChanges,
     @NotNull CheckerOutcome outcome,
     String reason,
-    String serviceReference)
+    @NotBlank String serviceReference)
     implements Serializable {
 
   public MakerCheckerDecision {

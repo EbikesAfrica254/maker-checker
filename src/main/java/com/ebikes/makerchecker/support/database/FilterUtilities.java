@@ -78,4 +78,11 @@ public class FilterUtilities {
       return criteriaBuilder.conjunction();
     };
   }
+
+  public static <T> Specification<T> likeIgnoreCase(String fieldPath, String searchTerm) {
+    return (root, query, criteriaBuilder) -> {
+      String pattern = "%" + searchTerm.toLowerCase().trim() + "%";
+      return criteriaBuilder.like(criteriaBuilder.lower(root.get(fieldPath)), pattern);
+    };
+  }
 }

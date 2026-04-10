@@ -86,8 +86,7 @@ public final class RequestSpecifications {
   }
 
   private static Specification<Request> hasEntityType(String entityType) {
-    return (root, query, criteriaBuilder) ->
-        criteriaBuilder.equal(root.get(FIELD_ENTITY_TYPE), entityType);
+    return FilterUtilities.likeIgnoreCase(FIELD_ENTITY_TYPE, entityType);
   }
 
   private static Specification<Request> hasMakerId(String makerId) {

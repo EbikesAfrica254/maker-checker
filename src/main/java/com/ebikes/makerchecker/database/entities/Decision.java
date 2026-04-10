@@ -14,13 +14,14 @@ import com.ebikes.makerchecker.database.entities.bases.BaseEntity;
 import com.ebikes.makerchecker.enums.CheckerOutcome;
 
 import lombok.AccessLevel;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@SuperBuilder
 @Table(name = "decisions", schema = "maker_checker")
 public class Decision extends BaseEntity {
 
@@ -37,16 +38,4 @@ public class Decision extends BaseEntity {
   @JoinColumn(name = "request_id", nullable = false, unique = true)
   @OneToOne(fetch = FetchType.LAZY)
   @NotNull private Request request;
-
-  @Builder
-  public Decision(
-      @NotNull String checkerId,
-      @NotNull CheckerOutcome outcome,
-      String reason,
-      @NotNull Request request) {
-    this.checkerId = checkerId;
-    this.outcome = outcome;
-    this.reason = reason;
-    this.request = request;
-  }
 }

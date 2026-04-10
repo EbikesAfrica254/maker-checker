@@ -10,33 +10,39 @@ import com.ebikes.makerchecker.enums.ResponseCode;
 import com.ebikes.makerchecker.enums.UserRole;
 import com.ebikes.makerchecker.exceptions.AuthorizationException;
 import com.ebikes.makerchecker.support.context.ExecutionContext;
+import com.ebikes.makerchecker.support.security.RBACUtilities;
 
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class AuthorizationSpecifications {
+public final class AuthorizationSpecifications {
 
   private AuthorizationSpecifications() {
     // prevent instantiation
   }
 
   public static Specification<Request> forRequests() {
-    Set<String> roles = ExecutionContext.getRoles();
+    if (!(ExecutionContext.get() instanceof ExecutionContext.UserContext ctx)) {
+      throw new AuthorizationException(
+          ResponseCode.FORBIDDEN, "Requests are not accessible in system context");
+    }
 
-    if (hasRole(roles, UserRole.SYSTEM_ADMIN)) {
+    Set<UserRole> roles = RBACUtilities.parseRoles(ctx.roles());
+
+    if (RBACUtilities.hasSystemAdminRole(roles)) {
       log.debug("SYSTEM_ADMIN access: no filter applied for requests");
       return noFilter();
     }
 
-    String organizationId = validateActiveOrganization();
+    String organizationId = validateActiveOrganization(ctx);
 
-    if (hasRole(roles, UserRole.ORGANIZATION_ADMIN)) {
+    if (roles.contains(UserRole.ORGANIZATION_ADMIN)) {
       log.debug("ORGANIZATION_ADMIN access: filtering by organizationId={}", organizationId);
       return filterByOrganizationId(organizationId);
     }
 
-    if (hasRole(roles, UserRole.BRANCH_ADMIN)) {
-      String branchId = validateActiveBranch();
+    if (roles.contains(UserRole.BRANCH_ADMIN)) {
+      String branchId = validateActiveBranch(ctx);
       log.debug(
           "BRANCH_ADMIN access: filtering by organizationId={}, branchId={}",
           organizationId,
@@ -44,42 +50,17 @@ public class AuthorizationSpecifications {
       return filterByOrganizationId(organizationId).and(filterByBranchId(branchId));
     }
 
-    String userId = validateUserId();
     log.debug(
-        "MAKER/CHECKER access: filtering by organizationId={}, userId={}", organizationId, userId);
+        "MAKER/CHECKER access: filtering by organizationId={}, userId={}",
+        organizationId,
+        ctx.userId());
 
     return filterByOrganizationId(organizationId)
-        .and(filterByMakerId(userId).or(filterByPendingStatus()));
+        .and(filterByMakerId(ctx.userId()).or(filterByPendingStatus()));
   }
 
-  private static Specification<Request> filterByBranchId(String branchId) {
-    return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("branchId"), branchId);
-  }
-
-  private static Specification<Request> filterByMakerId(String userId) {
-    return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("makerId"), userId);
-  }
-
-  private static Specification<Request> filterByOrganizationId(String organizationId) {
-    return (root, query, criteriaBuilder) ->
-        criteriaBuilder.equal(root.get("organizationId"), organizationId);
-  }
-
-  private static Specification<Request> filterByPendingStatus() {
-    return (root, query, criteriaBuilder) ->
-        criteriaBuilder.equal(root.get("status"), RequestStatus.PENDING);
-  }
-
-  private static <T> Specification<T> noFilter() {
-    return (root, query, criteriaBuilder) -> criteriaBuilder.conjunction();
-  }
-
-  private static boolean hasRole(Set<String> roles, UserRole role) {
-    return roles.contains(role.name());
-  }
-
-  private static String validateActiveOrganization() {
-    String activeOrganization = ExecutionContext.getActiveOrganization();
+  private static String validateActiveOrganization(ExecutionContext.UserContext ctx) {
+    String activeOrganization = ctx.activeOrganization();
     if (activeOrganization == null || activeOrganization.isBlank()) {
       log.error("Missing active_organization claim for maker-checker request access");
       throw new AuthorizationException(
@@ -88,8 +69,8 @@ public class AuthorizationSpecifications {
     return activeOrganization;
   }
 
-  private static String validateActiveBranch() {
-    String activeBranch = ExecutionContext.getActiveBranch();
+  private static String validateActiveBranch(ExecutionContext.UserContext ctx) {
+    String activeBranch = ctx.activeBranch();
     if (activeBranch == null || activeBranch.isBlank()) {
       log.error("Missing active_branch claim for BRANCH_ADMIN maker-checker request access");
       throw new AuthorizationException(
@@ -98,13 +79,23 @@ public class AuthorizationSpecifications {
     return activeBranch;
   }
 
-  private static String validateUserId() {
-    String userId = ExecutionContext.getUserId();
-    if (userId == null || userId.isBlank()) {
-      log.error("Missing user_id claim for maker-checker request access");
-      throw new AuthorizationException(
-          ResponseCode.FORBIDDEN, "User identity required for this operation");
-    }
-    return userId;
+  private static Specification<Request> filterByBranchId(String branchId) {
+    return (root, query, cb) -> cb.equal(root.get("branchId"), branchId);
+  }
+
+  private static Specification<Request> filterByMakerId(String userId) {
+    return (root, query, cb) -> cb.equal(root.get("makerId"), userId);
+  }
+
+  private static Specification<Request> filterByOrganizationId(String organizationId) {
+    return (root, query, cb) -> cb.equal(root.get("organizationId"), organizationId);
+  }
+
+  private static Specification<Request> filterByPendingStatus() {
+    return (root, query, cb) -> cb.equal(root.get("status"), RequestStatus.PENDING);
+  }
+
+  private static <T> Specification<T> noFilter() {
+    return (root, query, cb) -> cb.conjunction();
   }
 }

@@ -1,0 +1,111 @@
+server:
+  port: ${SERVER_PORT:8088}
+  servlet:
+    context-path: /ebikes-maker-checker
+
+spring:
+  application:
+    name: ebikes-maker-checker
+
+  cloud:
+    function:
+      definition: incomingEventConsumer
+    stream:
+      bindings:
+        incomingEventConsumer-in-0:
+          destination: ebikes.domain-events
+          group: ebikes.maker-checker.incoming
+          consumer:
+            back-off-initial-interval: 1000
+            back-off-max-interval: 10000
+            back-off-multiplier: 2.0
+            max-attempts: 3
+        eventPublisher-out-0:
+          destination: ebikes.domain-events
+      rabbit:
+        bindings:
+          eventPublisher-out-0:
+            producer:
+              declareExchange: false
+              routingKeyExpression: "headers['routingKey']"
+          incomingEventConsumer-in-0:
+            consumer:
+              bindQueue: false
+              declareExchange: false
+              queueNameGroupOnly: true
+
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5432/placeholder
+    username: placeholder
+    password: placeholder
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: maker_checker
+        format_sql: false
+        show_sql: false
+        type:
+          json_format_mapper: com.ebikes.makerchecker.configurations.HibernateJsonFormatMapperConfiguration
+
+  liquibase:
+    change-log: classpath:database/changelog/changelog-main.yaml
+    enabled: true
+    liquibase-schema: maker_checker
+    parameters:
+      searchPath: classpath:database/changelog
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Placeholder values — never resolved directly from this file.
+          # AbstractControllerTest overrides these via @DynamicPropertySource
+          # once WireMock has started and its port is known.
+          # AbstractIntegrationTest overrides these via @DynamicPropertySource
+          # once the Keycloak Testcontainer has started.
+          # A test that reaches this placeholder and attempts to connect has
+          # a misconfigured base class — fail fast is the correct behaviour.
+          jwk-set-uri: http://localhost:0/realms/ebikes/protocol/openid-connect/certs
+          issuer-uri: http://localhost:0/realms/ebikes
+
+logging:
+  level:
+    root: INFO
+    com.ebikes.makerchecker: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+management:
+  endpoint:
+    health:
+      show-details: ${ACTUATOR_HEALTH_DETAILS:never}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+notifications:
+  enabled: false
+
+security:
+  public-endpoints:
+    - /actuator/health
+    - /actuator/prometheus
+  scopes:
+    - email
+    - openid
+    - profile

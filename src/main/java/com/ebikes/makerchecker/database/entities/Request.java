@@ -1,10 +1,10 @@
 package com.ebikes.makerchecker.database.entities;
 
-import java.io.Serializable;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,10 +32,12 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@SuperBuilder
 @Table(name = "requests", schema = "maker_checker")
 public class Request extends BaseEntity {
 
@@ -60,9 +62,10 @@ public class Request extends BaseEntity {
   @Column(name = "maker_id", nullable = false, length = 36)
   @NotNull private String makerId;
 
+  @Builder.Default
   @Column(name = "operation_context", columnDefinition = "jsonb", nullable = false)
   @JdbcTypeCode(SqlTypes.JSON)
-  @NotNull private Map<String, Serializable> operationContext;
+  @NotNull private Map<String, Object> operationContext = new HashMap<>();
 
   @Column(name = "organization_id", nullable = false, length = 36)
   @NotNull private String organizationId;
@@ -72,30 +75,11 @@ public class Request extends BaseEntity {
 
   @Column(name = "status", nullable = false, length = 50)
   @Enumerated(EnumType.STRING)
-  @NotNull private RequestStatus status;
+  @Builder.Default
+  @NotNull private RequestStatus status = RequestStatus.PENDING;
 
   @Column(name = "updated_at", columnDefinition = "TIMESTAMPTZ")
   private OffsetDateTime updatedAt;
-
-  @Builder
-  public Request(
-      String branchId,
-      @NotNull UUID entityId,
-      @NotNull String entityType,
-      @NotNull String makerId,
-      @NotNull Map<String, Serializable> operationContext,
-      @NotNull String organizationId,
-      String serviceReference) {
-
-    this.branchId = branchId;
-    this.entityId = entityId;
-    this.entityType = entityType;
-    this.makerId = makerId;
-    this.operationContext = Collections.unmodifiableMap(operationContext);
-    this.organizationId = organizationId;
-    this.serviceReference = serviceReference;
-    this.status = RequestStatus.PENDING;
-  }
 
   public void approve() {
     requireNonTerminal();

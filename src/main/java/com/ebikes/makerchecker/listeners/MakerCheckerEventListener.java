@@ -2,10 +2,9 @@ package com.ebikes.makerchecker.listeners;
 
 import org.springframework.stereotype.Component;
 
-import com.ebikes.makerchecker.constants.EventConstants;
 import com.ebikes.makerchecker.dtos.events.incoming.MakerCheckerRequest;
-import com.ebikes.makerchecker.services.RequestService;
 import com.ebikes.makerchecker.services.events.InboxService;
+import com.ebikes.makerchecker.services.requests.RequestService;
 import com.ebikes.makerchecker.support.context.EventContext;
 
 import lombok.RequiredArgsConstructor;
@@ -49,6 +48,6 @@ public class MakerCheckerEventListener implements IncomingEventHandler {
 
   @Override
   public boolean matches(String routingKey) {
-    return routingKey.startsWith(EventConstants.EventSource.HOST_SERVICE);
+    return routingKey.endsWith(".maker-checker-request");
   }
 }
