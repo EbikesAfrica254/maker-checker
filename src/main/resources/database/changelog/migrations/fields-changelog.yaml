@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 01-update-outbox-status-enum
+      author: MH
+      changes:
+        - sqlFile:
+            dbms: postgresql
+            path: fields/01-update-outbox-status-enum.sql
+            relativeToChangelogFile: true

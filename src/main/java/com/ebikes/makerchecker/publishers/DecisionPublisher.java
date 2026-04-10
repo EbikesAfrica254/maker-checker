@@ -2,12 +2,10 @@ package com.ebikes.makerchecker.publishers;
 
 import org.springframework.stereotype.Component;
 
-import com.ebikes.makerchecker.constants.EventConstants.EventSource;
 import com.ebikes.makerchecker.constants.EventConstants.RoutingKeys;
-import com.ebikes.makerchecker.database.entities.Decision;
-import com.ebikes.makerchecker.database.entities.Request;
+import com.ebikes.makerchecker.constants.EventConstants.Source;
 import com.ebikes.makerchecker.dtos.events.outgoing.MakerCheckerDecision;
-import com.ebikes.makerchecker.services.DecisionBuilder;
+import com.ebikes.makerchecker.enums.CheckerOutcome;
 import com.ebikes.makerchecker.services.events.OutboxService;
 
 import lombok.RequiredArgsConstructor;
@@ -18,48 +16,35 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class DecisionPublisher {
 
-  private final DecisionBuilder decisionBuilder;
   private final OutboxService outboxService;
 
-  public void publishDecision(Request request, Decision decision) {
+  public void publishDecision(
+      MakerCheckerDecision event, String entityType, CheckerOutcome outcome) {
     log.debug(
         "Publishing decision event: entityType={}, entityId={}, outcome={}",
-        request.getEntityType(),
-        request.getEntityId(),
-        decision.getOutcome());
+        entityType,
+        event.entityId(),
+        outcome);
 
-    MakerCheckerDecision event = decisionBuilder.toDecisionEvent(request, decision);
-
-    outboxService.save(
-        request.getEntityType(),
-        event,
-        RoutingKeys.decision(
-            request.getEntityType().toLowerCase(), decision.getOutcome().name().toLowerCase()));
+    outboxService.publish(
+        entityType, event, RoutingKeys.decision(entityType, outcome.name().toLowerCase()));
 
     log.info(
         "Decision event queued: entityType={}, entityId={}, outcome={}",
-        request.getEntityType(),
-        request.getEntityId(),
-        decision.getOutcome());
+        entityType,
+        event.entityId(),
+        outcome);
   }
 
-  public void publishCancellation(Request request) {
+  public void publishCancellation(MakerCheckerDecision event, String entityType) {
     log.debug(
-        "Publishing cancellation event: entityType={}, entityId={}",
-        request.getEntityType(),
-        request.getEntityId());
+        "Publishing cancellation event: entityType={}, entityId={}", entityType, event.entityId());
 
-    MakerCheckerDecision event = decisionBuilder.toCancellationEvent(request);
-
-    outboxService.save(
-        request.getEntityType(),
+    outboxService.publish(
+        entityType,
         event,
-        RoutingKeys.decision(
-            EventSource.HOST_SERVICE + "." + request.getEntityType().toLowerCase(), "cancelled"));
+        RoutingKeys.decision(Source.HOST_SERVICE + "." + entityType.toLowerCase(), "cancelled"));
 
-    log.info(
-        "Cancellation event queued: entityType={}, entityId={}",
-        request.getEntityType(),
-        request.getEntityId());
+    log.info("Cancellation event queued: entityType={}, entityId={}", entityType, event.entityId());
   }
 }

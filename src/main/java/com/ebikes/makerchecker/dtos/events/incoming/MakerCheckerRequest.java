@@ -1,7 +1,7 @@
 package com.ebikes.makerchecker.dtos.events.incoming;
 
 import java.io.Serializable;
-import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,9 +19,9 @@ public record MakerCheckerRequest(
     @NotNull UUID entityId,
     @NotBlank String entityType,
     String makerId,
-    Map<String, Serializable> operationContext,
+    Map<String, Object> operationContext,
     @NotBlank String organizationId,
-    Instant requestedAt,
+    OffsetDateTime requestedAt,
     @NotBlank String serviceReference)
     implements Serializable {
 

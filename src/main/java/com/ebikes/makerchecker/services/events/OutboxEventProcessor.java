@@ -1,13 +1,15 @@
 package com.ebikes.makerchecker.services.events;
 
 import org.springframework.cloud.stream.function.StreamBridge;
+import org.springframework.context.ApplicationContext;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ebikes.makerchecker.constants.ApplicationConstants;
-import com.ebikes.makerchecker.constants.EventConstants.MessageHeaders;
+import com.ebikes.makerchecker.constants.ApplicationConstants.MessageHeaders;
 import com.ebikes.makerchecker.database.entities.Outbox;
 import com.ebikes.makerchecker.database.repositories.OutboxRepository;
 
@@ -19,20 +21,25 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class OutboxEventProcessor {
 
+  private final ApplicationContext applicationContext;
   private final OutboxRepository repository;
   private final StreamBridge streamBridge;
+
+  @Async
+  public void processAsync(Outbox outbox) {
+    applicationContext.getBean(OutboxEventProcessor.class).process(outbox);
+  }
 
   @Transactional
   public void process(Outbox outbox) {
     try {
       Message<?> message = buildMessage(outbox);
       boolean sent = streamBridge.send(ApplicationConstants.Outbox.BINDING_NAME, message);
-
       if (sent) {
         outbox.markSent();
         repository.save(outbox);
         log.debug(
-            "Published outbox event: outboxId={}, entityType={}",
+            "Published outbox event: outboxId={}, eventType={}",
             outbox.getId(),
             outbox.getEventType());
       } else {
@@ -40,7 +47,7 @@ public class OutboxEventProcessor {
       }
     } catch (Exception e) {
       log.error(
-          "Failed to publish outbox event: outboxId={}, entityType={}",
+          "Failed to publish outbox event: outboxId={}, eventType={}",
           outbox.getId(),
           outbox.getEventType(),
           e);
@@ -50,16 +57,14 @@ public class OutboxEventProcessor {
 
   private void handleFailure(Outbox outbox) {
     outbox.markFailed();
-
     if (outbox.getRetryCount() >= ApplicationConstants.Outbox.MAX_RETRY_COUNT) {
       outbox.markDeadLetter();
       log.error(
-          "Outbox event moved to DEAD_LETTER after {} retries: outboxId={}, entityType={}",
+          "Outbox event moved to DEAD_LETTER after {} retries: outboxId={}, eventType={}",
           ApplicationConstants.Outbox.MAX_RETRY_COUNT,
           outbox.getId(),
           outbox.getEventType());
     }
-
     repository.save(outbox);
   }
 

@@ -14,13 +14,14 @@ import com.ebikes.makerchecker.database.entities.bases.BaseEntity;
 import com.ebikes.makerchecker.enums.FieldType;
 
 import lombok.AccessLevel;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@SuperBuilder
 @Table(name = "field_changes", schema = "maker_checker")
 public class FieldChange extends BaseEntity {
 
@@ -41,17 +42,6 @@ public class FieldChange extends BaseEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   @NotNull private Request request;
 
-  @Builder
-  public FieldChange(
-      @NotNull String fieldName, @NotNull FieldType fieldType, String newValue, String oldValue) {
-
-    this.fieldName = fieldName;
-    this.fieldType = fieldType;
-    this.newValue = newValue;
-    this.oldValue = oldValue;
-  }
-
-  // package-private — only Request.addFieldChange and Request.removeFieldChange may call this
   void setRequest(Request request) {
     this.request = request;
   }

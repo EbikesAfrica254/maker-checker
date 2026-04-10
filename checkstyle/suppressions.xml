@@ -11,7 +11,7 @@
 
     <!--
       Spring Data JPA uses underscore as a path separator for nested property traversal
-      (e.g. findByRequest_Id resolves Request.id). This is valid and required syntax
+      (e.g. findByRequestId resolves Request.id). This is valid and required syntax
       but violates the MethodName pattern rule.
     -->
     <suppress
