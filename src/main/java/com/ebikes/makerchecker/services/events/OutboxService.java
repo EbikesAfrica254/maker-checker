@@ -65,7 +65,6 @@ public class OutboxService {
     Outbox outbox =
         Outbox.builder().eventType(eventType).payload(payload).routingKey(routingKey).build();
 
-    log.info("Outbox object: {}", outbox);
     Outbox saved = repository.save(outbox);
 
     log.debug(
