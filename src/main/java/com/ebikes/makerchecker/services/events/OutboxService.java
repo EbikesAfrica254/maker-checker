@@ -57,12 +57,22 @@ public class OutboxService {
 
   @Transactional
   public void publish(String eventType, Object payload, String routingKey) {
+    log.debug(
+        "Publishing outbox event: eventType={}, payload: {} routingKey={}",
+        eventType,
+        payload,
+        routingKey);
     Outbox outbox =
         Outbox.builder().eventType(eventType).payload(payload).routingKey(routingKey).build();
 
-    repository.save(outbox);
+    log.info("Outbox object: {}", outbox);
+    Outbox saved = repository.save(outbox);
 
-    log.debug("Outbox record created: eventType={}, outboxId={}", eventType, outbox.getId());
+    log.debug(
+        "Outbox record created: eventType={}, outboxId={}, savedRoutingKey={}",
+        saved.getEventType(),
+        saved.getId(),
+        saved.getRoutingKey());
   }
 
   @Transactional(readOnly = true)
