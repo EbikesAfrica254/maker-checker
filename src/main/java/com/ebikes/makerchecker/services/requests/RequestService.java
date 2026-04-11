@@ -107,7 +107,7 @@ public class RequestService {
   public RequestDetailResponse getRequestDetails(UUID id) {
     Request request = requireById(id);
     List<FieldChange> changes = List.copyOf(request.getChanges());
-    Decision decision = decisionService.requireByRequestId(id);
+    Decision decision = decisionService.findDecisionByRequestId(id).orElse(null);
     return requestMapper.toDetailResponse(changes, decision, request);
   }
 
