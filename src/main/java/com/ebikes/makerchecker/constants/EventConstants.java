@@ -7,6 +7,19 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class EventConstants {
 
+  public static final class DomainEvents {
+
+    private DomainEvents() {}
+
+    public static final class Request {
+
+      private Request() {}
+
+      public static final String APPROVED = Source.HOST_SERVICE + ".request.approved";
+      public static final String REJECTED = Source.HOST_SERVICE + ".request.rejected";
+    }
+  }
+
   public static final class Source {
 
     private Source() {
