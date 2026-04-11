@@ -5,7 +5,8 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
-import com.ebikes.makerchecker.database.entities.Request;
+import com.ebikes.makerchecker.dtos.events.internal.ApprovalEvent;
+import com.ebikes.makerchecker.dtos.events.internal.RejectionEvent;
 import com.ebikes.makerchecker.dtos.events.outgoing.NotificationRequest;
 import com.ebikes.makerchecker.dtos.events.outgoing.SseRequest;
 import com.ebikes.makerchecker.enums.ChannelType;
@@ -24,58 +25,68 @@ public class NotificationService {
 
   private final NotificationEventPublisher notificationEventPublisher;
 
-  public void notifyApproved(Request request, String checkerId) {
-    log.debug(
-        "Sending approval SSE notification: serviceReference={}, makerId={}",
-        request.getServiceReference(),
-        request.getMakerId());
+  public void notifyApproved(ApprovalEvent event) {
     notificationEventPublisher.publish(
         buildSseNotification(
-            request,
-            checkerId,
-            "Request Approved",
-            "Your request has been approved.",
-            SseRequest.Priority.NORMAL));
+            new SseNotificationContext(
+                event.branchId(),
+                event.organizationId(),
+                event.makerId(),
+                event.entityId().toString(),
+                event.serviceReference(),
+                event.checkerId(),
+                "Request Approved",
+                "",
+                SseRequest.Priority.NORMAL)));
   }
 
-  public void notifyRejected(Request request, String checkerId, String reason) {
-    log.debug(
-        "Sending rejection SSE notification: serviceReference={}, makerId={}",
-        request.getServiceReference(),
-        request.getMakerId());
+  public void notifyRejected(RejectionEvent event) {
     notificationEventPublisher.publish(
         buildSseNotification(
-            request, checkerId, "Request Rejected", reason, SseRequest.Priority.HIGH));
+            new SseNotificationContext(
+                event.branchId(),
+                event.organizationId(),
+                event.makerId(),
+                event.entityId().toString(),
+                event.serviceReference(),
+                event.checkerId(),
+                "Request Rejected",
+                event.reason(),
+                SseRequest.Priority.HIGH)));
   }
 
-  private NotificationRequest buildSseNotification(
-      Request request,
-      String subjectUserId,
-      String title,
-      String message,
-      SseRequest.Priority priority) {
-
+  private NotificationRequest buildSseNotification(SseNotificationContext ctx) {
     Map<String, Serializable> variables =
         Map.of(
-            "userId", request.getMakerId(),
+            "userId", ctx.makerId(),
             "type", EVENT_TYPE,
-            "entityId", request.getEntityId().toString(),
-            "reference", request.getServiceReference(),
-            "title", title,
-            "message", message,
-            "priority", priority.name());
-
+            "entityId", ctx.entityId(),
+            "reference", ctx.serviceReference(),
+            "title", ctx.title(),
+            "message", ctx.message(),
+            "priority", ctx.priority().name());
     return new NotificationRequest(
-        request.getBranchId(),
+        ctx.branchId(),
         NotificationCategory.OPERATIONAL,
         ChannelType.SSE,
         EVENT_TYPE,
-        request.getOrganizationId(),
-        request.getMakerId(),
-        request.getServiceReference(),
-        subjectUserId,
+        ctx.organizationId(),
+        ctx.makerId(),
+        ctx.serviceReference(),
+        ctx.subjectUserId(),
         null,
         null,
         variables);
   }
+
+  private record SseNotificationContext(
+      String branchId,
+      String organizationId,
+      String makerId,
+      String entityId,
+      String serviceReference,
+      String subjectUserId,
+      String title,
+      String message,
+      SseRequest.Priority priority) {}
 }
