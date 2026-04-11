@@ -41,6 +41,7 @@ public class IncomingEventListener {
     }
 
     try {
+      log.debug("Processing message for routingKey={}", routingKey);
       handler.handle((byte[]) message.getPayload());
     } catch (Exception e) {
       log.error("Failed to process message for routingKey={}", routingKey, e);

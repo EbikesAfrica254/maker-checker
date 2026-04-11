@@ -20,8 +20,10 @@ public class MakerCheckerEventListener implements IncomingEventHandler {
   private final ObjectMapper objectMapper;
   private final RequestService requestService;
 
+  @Override
   public void handle(byte[] payload) {
-    MakerCheckerRequest event = objectMapper.convertValue(payload, MakerCheckerRequest.class);
+    MakerCheckerRequest event = deserialize(payload);
+
     log.debug(
         "Received maker-checker request: serviceReference={}, entityType={}, entityId={}",
         event.serviceReference(),
@@ -44,6 +46,10 @@ public class MakerCheckerEventListener implements IncomingEventHandler {
     } catch (Exception e) {
       log.error("Error processing maker-checker request: {}", e.getMessage());
     }
+  }
+
+  private MakerCheckerRequest deserialize(byte[] payload) {
+    return objectMapper.readValue(payload, MakerCheckerRequest.class);
   }
 
   @Override
