@@ -118,12 +118,14 @@ class OutboxServiceTest {
   }
 
   @Nested
-  @DisplayName("save")
-  class Save {
+  @DisplayName("publish")
+  class Publish {
 
     @Test
     @DisplayName("should build and persist outbox with correct fields")
     void shouldBuildAndPersistOutbox() {
+      when(repository.save(any(Outbox.class))).thenAnswer(inv -> inv.getArgument(0));
+
       service.publish(
           "maker-checker.organization.approved",
           NotificationRequestFixtures.sms(),
@@ -145,7 +147,7 @@ class OutboxServiceTest {
       OutboxResponse response = outboxResponse(outbox);
       when(repository.findAll(any(Specification.class), any(Pageable.class)))
           .thenReturn(new PageImpl<>(List.of(outbox)));
-      when(mapper.toResponse(outbox)).thenReturn(response);
+      when(mapper.toResponse(any(Outbox.class))).thenReturn(response);
 
       PaginatedResponse<OutboxResponse> result = service.search(new OutboxFilter());
 

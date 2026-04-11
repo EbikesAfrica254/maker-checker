@@ -301,7 +301,7 @@ class RequestServiceTest {
       RequestDetailResponse expected = new RequestDetailResponse(null, List.of(), null);
 
       when(requestRepository.findById(id)).thenReturn(Optional.of(request));
-      when(decisionService.requireByRequestId(id)).thenReturn(decision);
+      when(decisionService.findDecisionByRequestId(id)).thenReturn(Optional.of(decision));
       when(requestMapper.toDetailResponse(any(), any(), any())).thenReturn(expected);
 
       RequestDetailResponse result = service.getRequestDetails(id);

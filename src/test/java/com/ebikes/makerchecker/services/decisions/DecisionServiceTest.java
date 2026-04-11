@@ -23,6 +23,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import com.ebikes.makerchecker.database.entities.Decision;
 import com.ebikes.makerchecker.database.entities.Request;
 import com.ebikes.makerchecker.database.repositories.DecisionRepository;
+import com.ebikes.makerchecker.dtos.events.internal.ApprovalEvent;
+import com.ebikes.makerchecker.dtos.events.internal.CancellationEvent;
+import com.ebikes.makerchecker.dtos.events.internal.RejectionEvent;
 import com.ebikes.makerchecker.dtos.events.outgoing.MakerCheckerDecision;
 import com.ebikes.makerchecker.dtos.responses.decisions.DecisionResponse;
 import com.ebikes.makerchecker.enums.CheckerOutcome;
@@ -31,8 +34,6 @@ import com.ebikes.makerchecker.exceptions.DuplicateResourceException;
 import com.ebikes.makerchecker.exceptions.ResourceNotFoundException;
 import com.ebikes.makerchecker.exceptions.ValidationException;
 import com.ebikes.makerchecker.mappers.DecisionMapper;
-import com.ebikes.makerchecker.publishers.DecisionPublisher;
-import com.ebikes.makerchecker.services.notifications.NotificationService;
 import com.ebikes.makerchecker.support.fixtures.DecisionFixtures;
 import com.ebikes.makerchecker.support.fixtures.MakerCheckerFixtures;
 import com.ebikes.makerchecker.support.fixtures.RequestFixtures;
@@ -46,21 +47,13 @@ class DecisionServiceTest {
 
   @Mock private ApplicationEventPublisher applicationEventPublisher;
   @Mock private DecisionMapper decisionMapper;
-  @Mock private DecisionPublisher decisionPublisher;
   @Mock private DecisionRepository decisionRepository;
-  @Mock private NotificationService notificationService;
 
   private DecisionService service;
 
   @BeforeEach
   void setUp() {
-    service =
-        new DecisionService(
-            applicationEventPublisher,
-            decisionMapper,
-            decisionPublisher,
-            decisionRepository,
-            notificationService);
+    service = new DecisionService(applicationEventPublisher, decisionMapper, decisionRepository);
   }
 
   @Nested
@@ -82,9 +75,7 @@ class DecisionServiceTest {
 
       verify(decisionRepository).save(any(Decision.class));
       assertThat(request.getStatus()).isEqualTo(RequestStatus.APPROVED);
-      verify(decisionPublisher)
-          .publishDecision(event, request.getEntityType(), CheckerOutcome.APPROVED);
-      verify(applicationEventPublisher).publishEvent(any(DecisionService.ApprovalEvent.class));
+      verify(applicationEventPublisher).publishEvent(any(ApprovalEvent.class));
     }
 
     @Test
@@ -95,7 +86,7 @@ class DecisionServiceTest {
       assertThatThrownBy(() -> service.approve(request, CHECKER_ID, REASON))
           .isInstanceOf(ValidationException.class);
 
-      verifyNoInteractions(decisionRepository, decisionPublisher, applicationEventPublisher);
+      verifyNoInteractions(decisionRepository, applicationEventPublisher);
     }
 
     @Test
@@ -110,7 +101,7 @@ class DecisionServiceTest {
           .isInstanceOf(DuplicateResourceException.class);
 
       verify(decisionRepository, never()).save(any());
-      verifyNoInteractions(decisionPublisher, applicationEventPublisher);
+      verifyNoInteractions(applicationEventPublisher);
     }
   }
 
@@ -133,9 +124,7 @@ class DecisionServiceTest {
 
       verify(decisionRepository).save(any(Decision.class));
       assertThat(request.getStatus()).isEqualTo(RequestStatus.REJECTED);
-      verify(decisionPublisher)
-          .publishDecision(event, request.getEntityType(), CheckerOutcome.REJECTED);
-      verify(applicationEventPublisher).publishEvent(any(DecisionService.RejectionEvent.class));
+      verify(applicationEventPublisher).publishEvent(any(RejectionEvent.class));
     }
 
     @Test
@@ -146,7 +135,7 @@ class DecisionServiceTest {
       assertThatThrownBy(() -> service.reject(request, CHECKER_ID, REASON))
           .isInstanceOf(ValidationException.class);
 
-      verifyNoInteractions(decisionRepository, decisionPublisher, applicationEventPublisher);
+      verifyNoInteractions(decisionRepository, applicationEventPublisher);
     }
 
     @Test
@@ -161,7 +150,7 @@ class DecisionServiceTest {
           .isInstanceOf(DuplicateResourceException.class);
 
       verify(decisionRepository, never()).save(any());
-      verifyNoInteractions(decisionPublisher, applicationEventPublisher);
+      verifyNoInteractions(applicationEventPublisher);
     }
   }
 
@@ -182,8 +171,8 @@ class DecisionServiceTest {
       service.cancel(request);
 
       assertThat(request.getStatus()).isEqualTo(RequestStatus.CANCELLED);
-      verify(decisionPublisher).publishCancellation(event, request.getEntityType());
-      verifyNoInteractions(decisionRepository, applicationEventPublisher);
+      verify(applicationEventPublisher).publishEvent(any(CancellationEvent.class));
+      verifyNoInteractions(decisionRepository);
     }
   }
 
