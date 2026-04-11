@@ -1,18 +1,21 @@
 package com.ebikes.makerchecker.services.decisions;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import com.ebikes.makerchecker.database.entities.Decision;
 import com.ebikes.makerchecker.database.entities.FieldChange;
 import com.ebikes.makerchecker.database.entities.Request;
 import com.ebikes.makerchecker.database.repositories.DecisionRepository;
+import com.ebikes.makerchecker.dtos.events.internal.ApprovalEvent;
+import com.ebikes.makerchecker.dtos.events.internal.CancellationEvent;
+import com.ebikes.makerchecker.dtos.events.internal.RejectionEvent;
 import com.ebikes.makerchecker.dtos.events.outgoing.MakerCheckerDecision;
 import com.ebikes.makerchecker.dtos.responses.decisions.DecisionResponse;
 import com.ebikes.makerchecker.enums.CheckerOutcome;
@@ -21,8 +24,6 @@ import com.ebikes.makerchecker.exceptions.DuplicateResourceException;
 import com.ebikes.makerchecker.exceptions.ResourceNotFoundException;
 import com.ebikes.makerchecker.exceptions.ValidationException;
 import com.ebikes.makerchecker.mappers.DecisionMapper;
-import com.ebikes.makerchecker.publishers.DecisionPublisher;
-import com.ebikes.makerchecker.services.notifications.NotificationService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,9 +35,7 @@ public class DecisionService {
 
   private final ApplicationEventPublisher applicationEventPublisher;
   private final DecisionMapper decisionMapper;
-  private final DecisionPublisher decisionPublisher;
   private final DecisionRepository decisionRepository;
-  private final NotificationService notificationService;
 
   @Transactional
   public void approve(Request request, String checkerId, String reason) {
@@ -57,13 +56,21 @@ public class DecisionService {
     request.approve();
 
     String operation = extractOperation(request);
-    List<FieldChange> changes = request.getChanges();
-    MakerCheckerDecision event =
+    List<FieldChange> changes = List.copyOf(request.getChanges());
+    MakerCheckerDecision decisionEvent =
         decisionMapper.toDecisionEvent(
             request, decision, operation, changes, decision.getOutcome());
-    decisionPublisher.publishDecision(event, request.getEntityType(), decision.getOutcome());
 
-    applicationEventPublisher.publishEvent(new ApprovalEvent(request, checkerId));
+    applicationEventPublisher.publishEvent(
+        new ApprovalEvent(
+            request.getBranchId(),
+            request.getEntityId(),
+            request.getEntityType(),
+            request.getMakerId(),
+            checkerId,
+            request.getOrganizationId(),
+            request.getServiceReference(),
+            decisionEvent));
 
     log.info("Request approved: id={}, checkerId={}", request.getId(), checkerId);
   }
@@ -87,13 +94,22 @@ public class DecisionService {
     request.reject();
 
     String operation = extractOperation(request);
-    List<FieldChange> changes = request.getChanges();
-    MakerCheckerDecision event =
+    List<FieldChange> changes = List.copyOf(request.getChanges());
+    MakerCheckerDecision decisionEvent =
         decisionMapper.toDecisionEvent(
             request, decision, operation, changes, decision.getOutcome());
-    decisionPublisher.publishDecision(event, request.getEntityType(), decision.getOutcome());
 
-    applicationEventPublisher.publishEvent(new RejectionEvent(request, checkerId, reason));
+    applicationEventPublisher.publishEvent(
+        new RejectionEvent(
+            request.getBranchId(),
+            request.getEntityId(),
+            request.getEntityType(),
+            request.getMakerId(),
+            checkerId,
+            request.getOrganizationId(),
+            request.getServiceReference(),
+            reason,
+            decisionEvent));
 
     log.info("Request rejected: id={}, checkerId={}", request.getId(), checkerId);
   }
@@ -105,10 +121,19 @@ public class DecisionService {
     request.cancel();
 
     String operation = extractOperation(request);
-    List<FieldChange> changes = request.getChanges();
-    MakerCheckerDecision event =
+    List<FieldChange> changes = List.copyOf(request.getChanges());
+    MakerCheckerDecision decisionEvent =
         decisionMapper.toCancellationEvent(request, operation, changes, CheckerOutcome.CANCELLED);
-    decisionPublisher.publishCancellation(event, request.getEntityType());
+
+    applicationEventPublisher.publishEvent(
+        new CancellationEvent(
+            request.getBranchId(),
+            request.getEntityId(),
+            request.getEntityType(),
+            request.getMakerId(),
+            request.getOrganizationId(),
+            request.getServiceReference(),
+            decisionEvent));
 
     log.info("Request cancelled: id={}", request.getId());
   }
@@ -118,19 +143,12 @@ public class DecisionService {
     return decisionMapper.toResponse(requireByRequestId(requestId));
   }
 
-  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  public void onApproval(ApprovalEvent event) {
-    notificationService.notifyApproved(event.request(), event.checkerId());
-  }
-
-  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  public void onRejection(RejectionEvent event) {
-    notificationService.notifyRejected(event.request(), event.checkerId(), event.reason());
+  public Optional<Decision> findDecisionByRequestId(UUID requestId) {
+    return decisionRepository.findByRequestId(requestId);
   }
 
   public Decision requireByRequestId(UUID requestId) {
-    return decisionRepository
-        .findByRequestId(requestId)
+    return findDecisionByRequestId(requestId)
         .orElseThrow(
             () ->
                 new ResourceNotFoundException(
@@ -139,12 +157,19 @@ public class DecisionService {
   }
 
   private String extractOperation(Request request) {
-    Object operation = request.getOperationContext().get("operation");
+    Map<String, Object> operationContext = request.getOperationContext();
+    if (operationContext == null) {
+      throw new IllegalStateException(
+          "operationContext is missing for serviceReference=" + request.getServiceReference());
+    }
+
+    Object operation = operationContext.get("operation");
     if (operation == null) {
       throw new IllegalStateException(
           "operationContext is missing required 'operation' key for serviceReference="
               + request.getServiceReference());
     }
+
     return operation.toString();
   }
 
@@ -168,8 +193,4 @@ public class DecisionService {
           checkerId);
     }
   }
-
-  public record ApprovalEvent(Request request, String checkerId) {}
-
-  public record RejectionEvent(Request request, String checkerId, String reason) {}
 }

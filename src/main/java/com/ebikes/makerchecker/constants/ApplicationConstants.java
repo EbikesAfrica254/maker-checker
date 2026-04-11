@@ -14,7 +14,7 @@ public final class ApplicationConstants {
       // prevent instantiation
     }
 
-    public static final String EVENT_TYPE = "entityType";
+    public static final String EVENT_TYPE = "eventType";
     public static final String OUTBOX_ID = "outboxId";
     public static final String ROUTING_KEY = "routingKey";
   }

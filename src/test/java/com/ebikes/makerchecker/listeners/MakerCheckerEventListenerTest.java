@@ -57,7 +57,7 @@ class MakerCheckerEventListenerTest {
     @DisplayName("should skip when event context is absent")
     void shouldSkipWhenEventContextAbsent() {
       MakerCheckerRequest event = MakerCheckerFixtures.request();
-      when(objectMapper.convertValue(PAYLOAD, MakerCheckerRequest.class)).thenReturn(event);
+      when(objectMapper.readValue(PAYLOAD, MakerCheckerRequest.class)).thenReturn(event);
 
       listener.handle(PAYLOAD);
 
@@ -68,7 +68,7 @@ class MakerCheckerEventListenerTest {
     @DisplayName("should skip when inbox detects duplicate")
     void shouldSkipWhenDuplicate() {
       MakerCheckerRequest event = MakerCheckerFixtures.request();
-      when(objectMapper.convertValue(PAYLOAD, MakerCheckerRequest.class)).thenReturn(event);
+      when(objectMapper.readValue(PAYLOAD, MakerCheckerRequest.class)).thenReturn(event);
       setEventContext();
 
       when(inboxService.receive(EVENT_TYPE, event.serviceReference(), SOURCE_SERVICE))
@@ -84,7 +84,7 @@ class MakerCheckerEventListenerTest {
     @DisplayName("should create request and mark processed on happy path")
     void shouldCreateRequestAndMarkProcessed() {
       MakerCheckerRequest event = MakerCheckerFixtures.request();
-      when(objectMapper.convertValue(PAYLOAD, MakerCheckerRequest.class)).thenReturn(event);
+      when(objectMapper.readValue(PAYLOAD, MakerCheckerRequest.class)).thenReturn(event);
       setEventContext();
 
       when(inboxService.receive(EVENT_TYPE, event.serviceReference(), SOURCE_SERVICE))
@@ -100,7 +100,7 @@ class MakerCheckerEventListenerTest {
     @DisplayName("should swallow exception and not mark processed when create fails")
     void shouldSwallowExceptionWhenCreateFails() {
       MakerCheckerRequest event = MakerCheckerFixtures.request();
-      when(objectMapper.convertValue(PAYLOAD, MakerCheckerRequest.class)).thenReturn(event);
+      when(objectMapper.readValue(PAYLOAD, MakerCheckerRequest.class)).thenReturn(event);
       setEventContext();
 
       when(inboxService.receive(EVENT_TYPE, event.serviceReference(), SOURCE_SERVICE))
